@@ -1,16 +1,17 @@
 @import "tailwindcss";
 @import "@fontsource/cairo/400.css";
+@import "@fontsource/cairo/500.css";
 @import "@fontsource/cairo/600.css";
 @import "@fontsource/cairo/700.css";
+@import "@fontsource/cairo/800.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
     --font-heading: var(--font-sans);
-    --font-sans: "Cairo", "Geist Variable", sans-serif;
+    --font-sans: "Cairo", sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -42,6 +43,10 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-warm: var(--warm);
+    --color-warm-foreground: var(--warm-foreground);
+    --color-hero: var(--hero);
+    --color-hero-foreground: var(--hero-foreground);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -52,72 +57,80 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --background: #f3f6fb;
+    --foreground: #10213d;
+    --card: #ffffff;
+    --card-foreground: #10213d;
+    --popover: #ffffff;
+    --popover-foreground: #10213d;
+    --primary: #1f55e0;
+    --primary-foreground: #ffffff;
+    --secondary: #e7eefb;
+    --secondary-foreground: #1a3a86;
+    --muted: #e8eef6;
+    --muted-foreground: #5a6b82;
+    --accent: #f6ead4;
+    --accent-foreground: #7a4d12;
     --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --border: #d5deeb;
+    --input: #d5deeb;
+    --ring: #1f55e0;
+    --warm: #c9842a;
+    --warm-foreground: #ffffff;
+    --hero: #0c1d4a;
+    --hero-foreground: #ffffff;
+    --chart-1: #1f55e0;
+    --chart-2: #c9842a;
+    --chart-3: #5a6b82;
+    --chart-4: #1a3a86;
+    --chart-5: #10213d;
+    --radius: 0.9rem;
+    --sidebar: #f8fafc;
+    --sidebar-foreground: #10213d;
+    --sidebar-primary: #1f55e0;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e7eefb;
+    --sidebar-accent-foreground: #1a3a86;
+    --sidebar-border: #d5deeb;
+    --sidebar-ring: #1f55e0;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
+    --background: #0c1424;
+    --foreground: #f4f7fb;
+    --card: #132038;
+    --card-foreground: #f4f7fb;
+    --popover: #132038;
+    --popover-foreground: #f4f7fb;
+    --primary: #6d93f5;
+    --primary-foreground: #0c1424;
+    --secondary: #1b2c4a;
+    --secondary-foreground: #f4f7fb;
+    --muted: #1b2c4a;
+    --muted-foreground: #b7c3d6;
+    --accent: #3a2c16;
+    --accent-foreground: #f6ead4;
     --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --border: rgb(255 255 255 / 12%);
+    --input: rgb(255 255 255 / 14%);
+    --ring: #6d93f5;
+    --warm: #e0a24a;
+    --warm-foreground: #1a1206;
+    --hero: #081433;
+    --hero-foreground: #ffffff;
+    --chart-1: #6d93f5;
+    --chart-2: #e0a24a;
+    --chart-3: #b7c3d6;
+    --chart-4: #1f55e0;
+    --chart-5: #f4f7fb;
+    --sidebar: #132038;
+    --sidebar-foreground: #f4f7fb;
+    --sidebar-primary: #6d93f5;
+    --sidebar-primary-foreground: #0c1424;
+    --sidebar-accent: #1b2c4a;
+    --sidebar-accent-foreground: #f4f7fb;
+    --sidebar-border: rgb(255 255 255 / 12%);
+    --sidebar-ring: #6d93f5;
 }
 
 @layer base {
@@ -125,9 +138,19 @@
     @apply border-border outline-ring/50;
     }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     }
   html {
     @apply font-sans;
     }
+  h1, h2, h3 {
+    @apply tracking-tight text-foreground;
+    }
+}
+
+@utility hero-wash {
+  background:
+    radial-gradient(1200px 420px at 12% -10%, rgb(31 85 224 / 0.55), transparent 60%),
+    radial-gradient(900px 380px at 92% 8%, rgb(201 132 42 / 0.22), transparent 55%),
+    linear-gradient(160deg, #0a1840 0%, #12307a 52%, #1f55e0 100%);
 }

@@ -50,7 +50,7 @@ One account can be both customer and traveller.
 
 - **No revenue:** with no commission, a real launch would have to absorb gateway and transfer fees. 
 
-- **Customs:** the phone exemption for arriving passengers ended on 21 January 2026, with separate rules for tourists and Egyptians living abroad. Block phones, medicines, liquids, weapons and alcohol and show a customs disclaimer. 
+- **Customs:** Block medicines, liquids, weapons and alcohol and show a customs disclaimer. 
 
 - **Trust:** travellers buy the item themselves and never carry sealed packages from others. 
 

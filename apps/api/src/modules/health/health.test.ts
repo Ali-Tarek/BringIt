@@ -10,7 +10,9 @@ describe("GET /health", () => {
   });
 
   it("returns ok when the database is reachable", async () => {
-    const response = await request(createApp()).get("/health");
+    const response = await request(createApp())
+      .get("/health")
+      .set("Origin", "http://localhost:5173");
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ status: "ok", db: "up" });
   });

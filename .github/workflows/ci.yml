@@ -25,6 +25,12 @@ jobs:
       DATABASE_URL: postgresql://bringit:bringit@localhost:5432/bringit
       PORT: 4000
       NODE_ENV: test
+      JWT_ACCESS_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
+      GOOGLE_CLIENT_ID: ci-google-client-id.apps.googleusercontent.com
+      WEB_ORIGIN: http://localhost:5173
+      FILE_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      STORAGE_PROVIDER: local
+      LOCAL_STORAGE_DIR: storage
     steps:
       - uses: actions/checkout@v6
       - name: Install pnpm and Node.js

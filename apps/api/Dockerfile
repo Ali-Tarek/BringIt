@@ -4,6 +4,8 @@ FROM node:24-slim AS build
 WORKDIR /app
 
 RUN corepack enable && corepack prepare pnpm@12.31.0 --activate
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
+  && rm -rf /var/lib/apt/lists/*
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/package.json

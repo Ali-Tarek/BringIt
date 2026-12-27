@@ -21,14 +21,20 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
     env_file:
-      - path: .env
-        required: false
+      - path: apps/api/.env
+        required: true
     environment:
       DATABASE_URL: postgresql://bringit:bringit@db:5432/bringit
       PORT: "4000"
-      NODE_ENV: production
+      # Local full-stack check is served over HTTP at localhost:8080.
+      NODE_ENV: development
+      WEB_ORIGIN: http://localhost:8080
+      STORAGE_PROVIDER: local
+      LOCAL_STORAGE_DIR: /app/apps/api/storage
     ports:
       - "4000:4000"
+    volumes:
+      - uploads:/app/apps/api/storage
     depends_on:
       db:
         condition: service_healthy
@@ -38,6 +44,8 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     ports:
       - "8080:80"
     depends_on:
@@ -45,3 +53,4 @@ services:
 
 volumes:
   pgdata:
+  uploads:

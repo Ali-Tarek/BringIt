@@ -1,5 +1,5 @@
-import { argon2Sync, randomBytes } from "node:crypto";
 import { db } from "./prisma/db.js";
+import { hashPassword } from "./modules/auth/password.js";
 
 const DEMO_PASSWORD = "DemoPass123!";
 
@@ -49,23 +49,6 @@ const countries = [
   { code: "ZA", name_en: "South Africa", name_ar: "جنوب أفريقيا" },
 ] as const;
 
-function hashPassword(password: string): string {
-  const nonce = randomBytes(16);
-  const memory = 19456;
-  const passes = 2;
-  const parallelism = 1;
-  const tagLength = 32;
-  const derived = argon2Sync("argon2id", {
-    message: password,
-    nonce,
-    parallelism,
-    tagLength,
-    memory,
-    passes,
-  });
-  return `argon2id$m=${memory},t=${passes},p=${parallelism}$${nonce.toString("base64url")}$${derived.toString("base64url")}`;
-}
-
 async function upsertCountry(country: (typeof countries)[number]): Promise<void> {
   const existing = await db.orm.public.countries.where({ code: country.code }).first();
   if (existing) {
@@ -83,6 +66,9 @@ async function upsertUser(input: {
 }): Promise<{ id: string }> {
   const existing = await db.orm.public.users.where({ email: input.email }).first();
   if (existing) {
+    await db.orm.public.users
+      .where({ id: existing.id })
+      .updateFirst({ password_hash: input.password_hash });
     return existing;
   }
   return db.orm.public.users.create(input);
@@ -117,6 +103,7 @@ async function ensureRequest(input: {
     .where({
       customer_id: input.customer_id,
       title: input.title,
+      closed_at: null,
     })
     .first();
   if (existing) {
@@ -126,7 +113,7 @@ async function ensureRequest(input: {
 }
 
 async function seed(): Promise<void> {
-  const password_hash = hashPassword(DEMO_PASSWORD);
+  const password_hash = await hashPassword(DEMO_PASSWORD);
 
   for (const country of countries) {
     await upsertCountry(country);
@@ -207,6 +194,34 @@ async function seed(): Promise<void> {
     title: "Dyson Supersonic",
     country_code: "GB",
     deadline: "2027-05-10",
+  });
+  await ensureRequest({
+    customer_id: customerEn.id,
+    product_url: "https://www.nintendo.com/us/store/products/nintendo-switch-oled-model-white-set-116241/",
+    title: "Nintendo Switch OLED",
+    country_code: "JP",
+    deadline: "2027-04-18",
+  });
+  await ensureRequest({
+    customer_id: dual.id,
+    product_url: "https://www.amazon.com/kindle-paperwhite",
+    title: "Kindle Paperwhite",
+    country_code: "US",
+    deadline: "2027-03-28",
+  });
+  await ensureRequest({
+    customer_id: customerAr.id,
+    product_url: "https://www.canon.com/en/support/r50",
+    title: "كاميرا كانون EOS R50",
+    country_code: "JP",
+    deadline: "2027-04-22",
+  });
+  await ensureRequest({
+    customer_id: customerEn.id,
+    product_url: "https://www.bose.com/p/headphones/bose-quietcomfort-ultra-headphones/QCUH-HEADPHONEARN.html",
+    title: "Bose QuietComfort Ultra Headphones",
+    country_code: "US",
+    deadline: "2027-05-02",
   });
 
   console.log("Seeded demo accounts (password DemoPass123!):");
