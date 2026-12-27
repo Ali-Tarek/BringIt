@@ -1,0 +1,9 @@
+---
+globs: apps/api/**/*.ts
+alwaysApply: false
+---
+
+- Route -> service -> repository. No Prisma in routes.
+- Validate with Zod; check ownership of every resource.
+- Multi-write operations use a transaction.
+- Errors: { error: { code, details } }; the UI translates the code.

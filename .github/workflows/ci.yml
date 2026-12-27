@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bringit
+          POSTGRES_PASSWORD: bringit
+          POSTGRES_DB: bringit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bringit"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://bringit:bringit@localhost:5432/bringit
+      PORT: 4000
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install pnpm and Node.js
+        uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
+        with:
+          runtime: node@24
+          cache: true
+      - name: Emit Prisma contract
+        run: pnpm --filter @bringit/api prisma:emit
+      - name: Apply migrations
+        run: pnpm --filter @bringit/api prisma:migrate
+      - name: Seed database
+        run: pnpm --filter @bringit/api prisma:seed
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Test
+        run: pnpm test
+      - name: Build API image
+        run: docker build -f apps/api/Dockerfile -t bringit-api .
+      - name: Build web image
+        run: docker build -f apps/web/Dockerfile -t bringit-web .

@@ -1,0 +1,7 @@
+---
+alwaysApply: true
+---
+
+- Smallest change that completes the task. No unrelated refactors.
+- Run typecheck and tests, and report the real output.
+- Never delete or weaken a test to make it pass.

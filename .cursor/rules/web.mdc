@@ -1,0 +1,9 @@
+---
+globs: apps/web/**/*.tsx
+alwaysApply: false
+---
+
+- Text via react-i18next only. RTL safe: ms/me/ps/pe/start/end classes.
+- User-written text gets dir="auto".
+- Server data through TanStack Query.
+- Loading, empty and error states. Mobile first.

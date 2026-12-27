@@ -1,0 +1,402 @@
+// use prisma-8
+
+capabilities {
+  +postgres17
+  +postgresDriver
+}
+
+enum preferred_locale {
+  @@type("pg/text@1")
+  en = "en"
+  ar = "ar"
+}
+
+enum verification_status {
+  @@type("pg/text@1")
+  PENDING  = "PENDING"
+  APPROVED = "APPROVED"
+  REJECTED = "REJECTED"
+  REVOKED  = "REVOKED"
+}
+
+enum verification_file_type {
+  @@type("pg/text@1")
+  id_front = "id_front"
+  id_back  = "id_back"
+  selfie   = "selfie"
+}
+
+enum deal_status {
+  @@type("pg/text@1")
+  PENDING   = "PENDING"
+  ACCEPTED  = "ACCEPTED"
+  DECLINED  = "DECLINED"
+  WITHDRAWN = "WITHDRAWN"
+}
+
+enum order_status {
+  @@type("pg/text@1")
+  FUNDED     = "FUNDED"
+  PURCHASED  = "PURCHASED"
+  IN_TRANSIT = "IN_TRANSIT"
+  DISPUTED   = "DISPUTED"
+  COMPLETED  = "COMPLETED"
+  REFUNDED   = "REFUNDED"
+}
+
+enum topup_status {
+  @@type("pg/text@1")
+  PENDING = "PENDING"
+  PAID    = "PAID"
+  FAILED  = "FAILED"
+}
+
+enum ledger_transaction_type {
+  @@type("pg/text@1")
+  TOPUP                 = "TOPUP"
+  HOLD                  = "HOLD"
+  RELEASE               = "RELEASE"
+  REFUND                = "REFUND"
+  WITHDRAWAL_REQUEST    = "WITHDRAWAL_REQUEST"
+  WITHDRAWAL_PAID       = "WITHDRAWAL_PAID"
+  WITHDRAWAL_REJECTED   = "WITHDRAWAL_REJECTED"
+}
+
+enum ledger_account {
+  @@type("pg/text@1")
+  GATEWAY_CASH         = "GATEWAY_CASH"
+  WALLET               = "WALLET"
+  HELD                 = "HELD"
+  WITHDRAWAL_PENDING   = "WITHDRAWAL_PENDING"
+}
+
+enum ledger_direction {
+  @@type("pg/text@1")
+  DEBIT  = "DEBIT"
+  CREDIT = "CREDIT"
+}
+
+enum withdrawal_method {
+  @@type("pg/text@1")
+  INSTAPAY      = "INSTAPAY"
+  MOBILE_WALLET = "MOBILE_WALLET"
+  BANK          = "BANK"
+}
+
+enum withdrawal_status {
+  @@type("pg/text@1")
+  PENDING  = "PENDING"
+  PAID     = "PAID"
+  REJECTED = "REJECTED"
+}
+
+model users {
+  id               Uuid              @id @onCreate(uuid())
+  name             String
+  email            String            @unique
+  password_hash    String?
+  preferred_locale preferred_locale  @default(en)
+  is_admin         Boolean           @default(false)
+  created_at       DateTime          @default(now())
+
+  id_verifications          id_verifications[]          @relation("id_verifications_user")
+  reviewed_verifications    id_verifications[]          @relation("id_verifications_reviewer")
+  verification_file_views   verification_file_views[]
+  oauth_accounts            oauth_accounts[]
+  refresh_tokens            refresh_tokens[]
+  requests                  requests[]
+  conversations             conversations[]
+  messages                  messages[]
+  order_events              order_events[]
+  topups                    topups[]
+  ledger_entries            ledger_entries[]
+  withdrawals               withdrawals[]               @relation("withdrawals_user")
+  processed_withdrawals     withdrawals[]               @relation("withdrawals_processor")
+  opened_disputes           disputes[]                  @relation("disputes_opener")
+  resolved_disputes         disputes[]                  @relation("disputes_resolver")
+  reviews                   reviews[]
+
+  @@check(expression: sql`char_length(btrim(name)) > 0`, name: "users_name_present")
+  @@check(expression: sql`char_length(btrim(email)) > 0`, name: "users_email_present")
+}
+
+model id_verifications {
+  id               Uuid                 @id @onCreate(uuid())
+  user_id          Uuid
+  id_front_key     String?
+  id_back_key      String?
+  selfie_key       String?
+  status           verification_status
+  rejection_reason String?
+  consented_at     DateTime
+  created_at       DateTime             @default(now())
+  reviewed_at      DateTime?
+  reviewed_by      Uuid?
+  files_deleted_at DateTime?
+
+  user     users  @relation("id_verifications_user", fields: [user_id], references: [id])
+  reviewer users? @relation("id_verifications_reviewer", fields: [reviewed_by], references: [id])
+  views    verification_file_views[]
+
+  // A user may collect rejected/revoked history, but only one PENDING or APPROVED row.
+  @@index([user_id], unique: true, where: sql`(status IN ('PENDING', 'APPROVED'))`, name: "id_verifications_one_active")
+  @@check(expression: sql`(status = 'PENDING' AND reviewed_at IS NULL AND reviewed_by IS NULL AND rejection_reason IS NULL) OR (status = 'APPROVED' AND reviewed_at IS NOT NULL AND reviewed_by IS NOT NULL AND rejection_reason IS NULL) OR (status IN ('REJECTED', 'REVOKED') AND reviewed_at IS NOT NULL AND reviewed_by IS NOT NULL AND rejection_reason IS NOT NULL AND char_length(btrim(rejection_reason)) > 0)`, name: "id_verifications_review_matches_status")
+}
+
+model verification_file_views {
+  id               Uuid                    @id @onCreate(uuid())
+  verification_id  Uuid
+  admin_id         Uuid
+  file_type        verification_file_type
+  viewed_at        DateTime                @default(now())
+
+  verification id_verifications @relation(fields: [verification_id], references: [id])
+  admin        users            @relation(fields: [admin_id], references: [id])
+}
+
+model oauth_accounts {
+  id               Uuid     @id @onCreate(uuid())
+  user_id          Uuid
+  provider         String
+  provider_user_id String
+  created_at       DateTime @default(now())
+
+  user users @relation(fields: [user_id], references: [id])
+
+  @@unique([provider, provider_user_id])
+  @@unique([user_id, provider])
+  @@check(expression: sql`char_length(btrim(provider)) > 0`, name: "oauth_accounts_provider_present")
+  @@check(expression: sql`char_length(btrim(provider_user_id)) > 0`, name: "oauth_accounts_provider_user_present")
+}
+
+model refresh_tokens {
+  id         Uuid      @id @onCreate(uuid())
+  user_id    Uuid
+  token_hash String    @unique
+  expires_at DateTime
+  revoked_at DateTime?
+
+  user users @relation(fields: [user_id], references: [id])
+
+  @@check(expression: sql`char_length(btrim(token_hash)) > 0`, name: "refresh_tokens_hash_present")
+}
+
+model countries {
+  code    String(storage: char, length: 2) @id
+  name_en String                           @unique
+  name_ar String                           @unique
+  requests requests[]
+
+  @@check(expression: sql`code ~ '^[A-Z]{2}$'`, name: "countries_code_iso")
+  @@check(expression: sql`char_length(btrim(name_en)) > 0`, name: "countries_name_en_present")
+  @@check(expression: sql`char_length(btrim(name_ar)) > 0`, name: "countries_name_ar_present")
+}
+
+model requests {
+  id           Uuid      @id @onCreate(uuid())
+  customer_id  Uuid
+  product_url  String
+  title        String
+  country_code String(storage: char, length: 2)
+  deadline     Date
+  created_at   DateTime  @default(now())
+  closed_at    DateTime?
+
+  customer      users           @relation(fields: [customer_id], references: [id])
+  country       countries       @relation(fields: [country_code], references: [code])
+  conversations conversations[]
+
+  @@check(expression: sql`product_url ~ '^https?://'`, name: "requests_product_url_http")
+  @@check(expression: sql`char_length(btrim(title)) > 0`, name: "requests_title_present")
+}
+
+model conversations {
+  id           Uuid     @id @onCreate(uuid())
+  request_id   Uuid
+  traveller_id Uuid
+  created_at   DateTime @default(now())
+
+  request   requests  @relation(fields: [request_id], references: [id])
+  traveller users     @relation(fields: [traveller_id], references: [id])
+  messages  messages[]
+  deals     deals[]
+
+  @@unique([request_id, traveller_id])
+}
+
+model messages {
+  id              Uuid     @id @onCreate(uuid())
+  conversation_id Uuid
+  sender_id       Uuid
+  body            String
+  created_at      DateTime @default(now())
+
+  conversation conversations @relation(fields: [conversation_id], references: [id])
+  sender       users         @relation(fields: [sender_id], references: [id])
+
+  @@check(expression: sql`char_length(btrim(body)) > 0`, name: "messages_body_present")
+}
+
+model deals {
+  id               Uuid        @id @onCreate(uuid())
+  conversation_id  Uuid
+  item_price_minor Int
+  fee_minor        Int
+  delivery_date    Date
+  status           deal_status
+  created_at       DateTime    @default(now())
+
+  conversation conversations @relation(fields: [conversation_id], references: [id])
+  order        orders?
+
+  // Terms stay immutable; a conversation may replace a deal only after the pending one is closed.
+  @@index([conversation_id], unique: true, where: sql`(status = 'PENDING')`, name: "deals_one_pending")
+  @@check(expression: sql`item_price_minor > 0`, name: "deals_item_price_positive")
+  @@check(expression: sql`fee_minor >= 0`, name: "deals_fee_non_negative")
+}
+
+model orders {
+  id                      Uuid         @id @onCreate(uuid())
+  deal_id                 Uuid         @unique
+  status                  order_status
+  delivery_code_encrypted String
+  code_attempts           Int          @default(0)
+  receipt_url             String?
+  created_at              DateTime     @default(now())
+
+  deal     deals          @relation(fields: [deal_id], references: [id])
+  events   order_events[]
+  ledger   ledger_transactions[]
+  disputes disputes[]
+  reviews  reviews[]
+
+  @@check(expression: sql`char_length(btrim(delivery_code_encrypted)) > 0`, name: "orders_delivery_code_present")
+  @@check(expression: sql`code_attempts >= 0 AND code_attempts <= 5`, name: "orders_code_attempts_range")
+}
+
+model order_events {
+  id          Uuid          @id @onCreate(uuid())
+  order_id    Uuid
+  actor_id    Uuid?
+  from_status order_status?
+  to_status   order_status
+  created_at  DateTime      @default(now())
+
+  order orders @relation(fields: [order_id], references: [id])
+  actor users? @relation(fields: [actor_id], references: [id])
+}
+
+model topups {
+  id                 Uuid         @id @onCreate(uuid())
+  user_id            Uuid
+  amount_minor       Int
+  merchant_reference String       @unique
+  provider_txn_id    String?      @unique
+  status             topup_status
+  created_at         DateTime     @default(now())
+
+  user   users                  @relation(fields: [user_id], references: [id])
+  ledger ledger_transactions[]
+
+  @@check(expression: sql`amount_minor > 0`, name: "topups_amount_positive")
+  @@check(expression: sql`char_length(btrim(merchant_reference)) > 0`, name: "topups_merchant_reference_present")
+}
+
+model webhook_events {
+  id           Uuid      @id @onCreate(uuid())
+  event_key    String    @unique
+  payload      Json(storage: jsonb)
+  received_at  DateTime  @default(now())
+  processed_at DateTime?
+
+  @@check(expression: sql`char_length(btrim(event_key)) > 0`, name: "webhook_events_key_present")
+}
+
+model ledger_transactions {
+  id            Uuid                     @id @onCreate(uuid())
+  type          ledger_transaction_type
+  topup_id      Uuid?
+  order_id      Uuid?
+  withdrawal_id Uuid?
+  created_at    DateTime                 @default(now())
+
+  topup      topups?       @relation(fields: [topup_id], references: [id])
+  order      orders?       @relation(fields: [order_id], references: [id])
+  withdrawal withdrawals?  @relation(fields: [withdrawal_id], references: [id])
+  entries    ledger_entries[]
+
+  @@unique([type, topup_id])
+  @@unique([type, order_id])
+  @@unique([type, withdrawal_id])
+  @@check(expression: sql`(type = 'TOPUP' AND topup_id IS NOT NULL AND order_id IS NULL AND withdrawal_id IS NULL) OR (type IN ('HOLD', 'RELEASE', 'REFUND') AND order_id IS NOT NULL AND topup_id IS NULL AND withdrawal_id IS NULL) OR (type IN ('WITHDRAWAL_REQUEST', 'WITHDRAWAL_PAID', 'WITHDRAWAL_REJECTED') AND withdrawal_id IS NOT NULL AND topup_id IS NULL AND order_id IS NULL)`, name: "ledger_transactions_one_source")
+}
+
+model ledger_entries {
+  id             Uuid             @id @onCreate(uuid())
+  transaction_id Uuid
+  account        ledger_account
+  user_id        Uuid?
+  direction      ledger_direction
+  amount_minor   Int
+
+  transaction ledger_transactions @relation(fields: [transaction_id], references: [id])
+  user        users?              @relation(fields: [user_id], references: [id])
+
+  @@check(expression: sql`amount_minor > 0`, name: "ledger_entries_amount_positive")
+  @@check(expression: sql`(account = 'WALLET' AND user_id IS NOT NULL) OR (account <> 'WALLET' AND user_id IS NULL)`, name: "ledger_entries_wallet_user")
+}
+
+model withdrawals {
+  id           Uuid               @id @onCreate(uuid())
+  user_id      Uuid
+  method       withdrawal_method
+  destination  String
+  amount_minor Int
+  status       withdrawal_status
+  created_at   DateTime           @default(now())
+  processed_at DateTime?
+  processed_by Uuid?
+
+  user      users                 @relation("withdrawals_user", fields: [user_id], references: [id])
+  processor users?                @relation("withdrawals_processor", fields: [processed_by], references: [id])
+  ledger    ledger_transactions[]
+
+  @@check(expression: sql`amount_minor > 0`, name: "withdrawals_amount_positive")
+  @@check(expression: sql`char_length(btrim(destination)) > 0`, name: "withdrawals_destination_present")
+  @@check(expression: sql`(status = 'PENDING' AND processed_at IS NULL AND processed_by IS NULL) OR (status IN ('PAID', 'REJECTED') AND processed_at IS NOT NULL AND processed_by IS NOT NULL)`, name: "withdrawals_processing_matches_status")
+}
+
+model disputes {
+  id          Uuid      @id @onCreate(uuid())
+  order_id    Uuid
+  opened_by   Uuid
+  reason      String
+  resolution  String?
+  resolved_by Uuid?
+  created_at  DateTime  @default(now())
+  resolved_at DateTime?
+
+  order    orders @relation(fields: [order_id], references: [id])
+  opener   users  @relation("disputes_opener", fields: [opened_by], references: [id])
+  resolver users? @relation("disputes_resolver", fields: [resolved_by], references: [id])
+
+  // One unresolved dispute per order; resolved rows stay as the decision record.
+  @@index([order_id], unique: true, where: sql`(resolved_at IS NULL)`, name: "disputes_one_open")
+  @@check(expression: sql`char_length(btrim(reason)) > 0`, name: "disputes_reason_present")
+  @@check(expression: sql`(resolved_at IS NULL AND resolved_by IS NULL AND resolution IS NULL) OR (resolved_at IS NOT NULL AND resolved_by IS NOT NULL AND resolution IS NOT NULL AND char_length(btrim(resolution)) > 0)`, name: "disputes_resolution_complete")
+}
+
+model reviews {
+  id         Uuid     @id @onCreate(uuid())
+  order_id   Uuid
+  author_id  Uuid
+  rating     Int
+  comment    String
+  created_at DateTime @default(now())
+
+  order  orders @relation(fields: [order_id], references: [id])
+  author users  @relation(fields: [author_id], references: [id])
+
+  @@unique([order_id, author_id])
+  @@check(expression: sql`rating >= 1 AND rating <= 5`, name: "reviews_rating_range")
+}

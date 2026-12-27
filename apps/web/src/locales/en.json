@@ -1,0 +1,13 @@
+{
+  "appName": "BringIt",
+  "tagline": "Customers in Egypt order products carried by travellers.",
+  "demoDisclaimer": "Demo, no real money.",
+  "language": "Language",
+  "english": "English",
+  "arabic": "Arabic",
+  "health": "API health",
+  "healthOk": "Database is reachable.",
+  "healthDown": "Database is unavailable.",
+  "healthLoading": "Checking the API…",
+  "healthError": "Could not reach the API."
+}
