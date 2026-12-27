@@ -31,6 +31,8 @@ jobs:
       FILE_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
       STORAGE_PROVIDER: local
       LOCAL_STORAGE_DIR: storage
+      PAYMENT_PROVIDER: fake
+      PAYMOB_HMAC_SECRET: ci-hmac-secret
     steps:
       - uses: actions/checkout@v6
       - name: Install pnpm and Node.js
